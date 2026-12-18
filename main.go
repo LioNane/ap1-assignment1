@@ -1,10 +1,17 @@
 package main
 
-import "example.com/assignment1/catalog"
+import (
+	"fmt"
+
+	"example.com/assignment1/catalog"
+)
 
 func describe(f catalog.Finder, id int) string {
 	// TODO: use only the interface. Return one line without a trailing newline.
-	return ""
+	if b, ok := f.Lookup(id); ok {
+		return fmt.Sprintf("%d %s LOAN %d", b.ID, b.Title, b.LoanDays)
+	}
+	return fmt.Sprintf("%d MISSING", id)
 }
 
 func printSummary(c *catalog.Catalog) {
