@@ -11,28 +11,29 @@ type Finder interface {
 }
 
 type Catalog struct {
-	// TODO: add private storage for ordered books and an ID index.
 	books []Book
-	byID  map[int]int
+	index map[int]int
 }
 
 func (c *Catalog) Add(id int, title string) bool {
-	// TODO: validate the record and add it once.
-	if c.byID == nil {
-		c.byID = make(map[int]int)
-	}
-	if _, exists := c.byID[id]; exists || id < 0 || title == "" {
+	if id < 0 || title == "" {
 		return false
 	}
-	b := Book{ID: id, Title: title, LoanDays: 30}
-	c.byID[id] = len(c.books)
+
+	if c.index == nil {
+		c.index = make(map[int]int)
+	}
+	if _, exists := c.index[id]; exists || id < 0 || title == "" {
+		return false
+	}
+	b := Book{ID: id, Title: title}
+	c.index[id] = len(c.books)
 	c.books = append(c.books, b)
 	return true
 }
 
 func (c *Catalog) Lookup(id int) (Book, bool) {
-	// TODO: find the ID using your index.
-	i, ok := c.byID[id]
+	i, ok := c.index[id]
 	if !ok {
 		return Book{}, false
 	}
@@ -40,15 +41,13 @@ func (c *Catalog) Lookup(id int) (Book, bool) {
 }
 
 func (c *Catalog) Books() []Book {
-	// TODO: return an independent copy in arrival order.
 	result := make([]Book, len(c.books))
 	copy(result, c.books)
 
-	return nil
+	return result
 }
 
 func ValidPeriod(days int) bool {
-	// TODO: check both limits.
 	if days >= 1 && days <= 30 {
 		return true
 	}
@@ -56,11 +55,32 @@ func ValidPeriod(days int) bool {
 }
 
 func (c *Catalog) Borrow(id, days int) string {
-	// TODO: check errors in the order given in the brief.
-	return ""
+	idx, exists := c.index[id]
+
+	if !exists {
+		return "MISSING"
+	}
+	if !ValidPeriod(days) {
+		return "INVALID_DAYS"
+	}
+	if ValidPeriod(c.books[idx].LoanDays) {
+		return "ON_LOAN"
+	}
+
+	c.books[idx].LoanDays = days
+	return "OK"
 }
 
 func (c *Catalog) Return(id int) string {
-	// TODO: update the book only on a successful return.
-	return ""
+	idx, exists := c.index[id]
+
+	if !exists {
+		return "MISSING"
+	}
+	if c.books[idx].LoanDays == 0 {
+		return "AVAILABLE"
+	}
+
+	c.books[idx].LoanDays = 0
+	return "OK"
 }
