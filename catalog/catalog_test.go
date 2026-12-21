@@ -1,8 +1,9 @@
 package catalog_test
 
 import (
-	"example.com/assignment1/catalog"
 	"testing"
+
+	"example.com/assignment1/catalog"
 )
 
 func TestAddAndLookup(t *testing.T) {
@@ -61,5 +62,26 @@ func TestOrderAndCopy(t *testing.T) {
 	view[0].Title = "Edited"
 	if b, _ := c.Lookup(42); b.Title != "Dune" {
 		t.Fatal("Books exposed internal data")
+	}
+}
+
+func TestAdditionalChecks(t *testing.T) {
+	var c1 catalog.Catalog
+	c1.Add(42, "Dune")
+	if got := c1.Return(42); got != "AVAILABLE" {
+		t.Fatalf("second return: expected AVAILABLE, got %s", got)
+	}
+	if b, ok := c1.Lookup(42); !ok || b.LoanDays != 0 {
+		t.Fatalf("book 42 should remain available, got %+v (ok=%v)", b, ok)
+	}
+
+	var c2 catalog.Catalog
+	c2.Add(7, "Solaris")
+	c2.Borrow(7, 30)
+	if got := c2.Borrow(7, 35); got != "INVALID_DAYS" {
+		t.Fatalf("invalid period on loaned book: expected INVALID_DAYS, got %s", got)
+	}
+	if b, ok := c2.Lookup(7); !ok || b.LoanDays != 30 {
+		t.Fatalf("book 7 should remain on loan for 30 days, got %+v (ok=%v)", b, ok)
 	}
 }
